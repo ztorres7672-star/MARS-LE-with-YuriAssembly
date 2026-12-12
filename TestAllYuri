@@ -1,0 +1,28 @@
+le $t0, 1
+le $t1, 2
+le $t2, 3
+le $t3, 4
+
+axe $t3, $t2
+
+scisr $t4, 5
+
+masc $t2, $t1
+
+gal newLine
+
+gal Exit
+
+newLine:
+le $v0, 11
+le $a0, '\n'
+syscall
+
+grrrl
+
+Exit:
+poly $t1
+fem $t5, $t1, 7
+
+le $v0, 10
+syscall

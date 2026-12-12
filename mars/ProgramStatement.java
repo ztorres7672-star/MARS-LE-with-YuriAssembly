@@ -118,8 +118,8 @@ WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
             this.operands = new int[4];
             this.numOperands = 0;
             this.instruction = instr;
-         
-            String opandCodes = "fst";
+
+            String opandCodes = new String(Instruction.operandMask);
             String fmt = instr.getOperationMask();
             BasicInstructionFormat instrFormat = instr.getInstructionFormat();
             int numOps = 0;
@@ -130,9 +130,12 @@ WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
                   int k0 = 31 - fmt.lastIndexOf(code);
                   int k1 = 31 - j;
                   int opand = (binaryStatement >> k0) & ((1 << (k1 - k0 + 1)) - 1);
-                  if (instrFormat.equals(BasicInstructionFormat.I_BRANCH_FORMAT) && numOps == 2) {
-                     opand = opand << 16 >> 16;
-                  } 
+                   if ("mtf".equals(instr.getName()) && numOps >= 2) {
+                       opand = (byte) opand; // Signed 8-bit offset
+                   } else if (instrFormat.equals(BasicInstructionFormat.I_BRANCH_FORMAT)
+                           && numOps == 2) {
+                       opand = opand << 16 >> 16;
+                   }
                   else if (instrFormat.equals(BasicInstructionFormat.J_FORMAT) && numOps == 0) {
                      opand |= (textAddress >> 2) & 0x3C000000;
                   }
@@ -329,46 +332,103 @@ WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
      * 32-bit binary machine code statement.
      * @param errors The list of assembly errors encountered so far.  May add to it here.
      **/
-       public void buildMachineStatementFromBasicStatement(ErrorList errors) {
-      
-         try {
-               //mask indicates bit positions for 'f'irst, 's'econd, 't'hird operand
-            this.machineStatement = ((BasicInstruction)instruction).getOperationMask();
-         }   // This means the pseudo-instruction expansion generated another
-             // pseudo-instruction (expansion must be to all basic instructions).
-         	 // This is an error on the part of the pseudo-instruction author.
-             catch (ClassCastException cce) {
-               errors.add(new ErrorMessage(this.sourceMIPSprogram,this.sourceLine,0,
-                          "INTERNAL ERROR: pseudo-instruction expansion contained a pseudo-instruction"));
-               return;            
-            }        
-         BasicInstructionFormat format = ((BasicInstruction)instruction).getInstructionFormat();
-      
-         if (format == BasicInstructionFormat.J_FORMAT) {
-            if ((this.textAddress & 0xF0000000) != (this.operands[0] & 0xF0000000)) {
-               // attempt to jump beyond 28-bit byte (26-bit word) address range. 
-            	// SPIM flags as warning, I'll flag as error b/c MARS text segment not long enough for it to be OK.
-               errors.add(new ErrorMessage(this.sourceMIPSprogram, this.sourceLine, 0,
-                          "Jump target word address beyond 26-bit range"));
-               return;
+    public void buildMachineStatementFromBasicStatement(ErrorList errors) {
+        System.err.println(
+                "Encoding: " + this.basicAssemblyStatement
+                        + " | operands: " + this.numOperands
+                        + " | markers: "
+                        + java.util.Arrays.toString(Instruction.operandMask)
+        );
+        /// /////////////
+        if (!(instruction instanceof BasicInstruction)) {
+            errors.add(new ErrorMessage(
+                    this.sourceMIPSprogram, this.sourceLine, 0,
+                    "INTERNAL ERROR: expected a basic instruction"
+            ));
+            return;
+        }
+
+        BasicInstruction basicInstruction = (BasicInstruction) instruction;
+        BasicInstructionFormat format =
+                basicInstruction.getInstructionFormat();
+
+        this.machineStatement = basicInstruction.getOperationMask();
+
+        // Make sure every operand has a corresponding marker.
+        if (this.numOperands > Instruction.operandMask.length) {
+            errors.add(new ErrorMessage(
+                    this.sourceMIPSprogram, this.sourceLine, 0,
+                    "Not enough operand markers. "
+                            + "Instruction.operandMask must contain f, s, t, l."
+            ));
+            return;
+        }
+
+        // Validate mtf BEFORE choosing how to encode the format.
+        if ("mtf".equals(instruction.getName())) {
+            if (this.numOperands != 4) {
+                errors.add(new ErrorMessage(
+                        this.sourceMIPSprogram, this.sourceLine, 0,
+                        "mtf requires two registers and two labels"
+                ));
+                return;
             }
-            // Note the  bit shift to make this a word address.
+
+            for (int i = 2; i < 4; i++) {
+                if (this.operands[i] < -128 || this.operands[i] > 127) {
+                    errors.add(new ErrorMessage(
+                            this.sourceMIPSprogram, this.sourceLine, 0,
+                            "mtf target " + (i - 1)
+                                    + " must be within -128 to 127 instructions"
+                    ));
+                    return;
+                }
+            }
+        }
+
+        // Preserve the existing jump-address conversion.
+        if (format == BasicInstructionFormat.J_FORMAT) {
+            if ((this.textAddress & 0xF0000000)
+                    != (this.operands[0] & 0xF0000000)) {
+                errors.add(new ErrorMessage(
+                        this.sourceMIPSprogram, this.sourceLine, 0,
+                        "Jump target word address beyond 26-bit range"
+                ));
+                return;
+            }
+
             this.operands[0] = this.operands[0] >>> 2;
-            this.insertBinaryCode(this.operands[0], Instruction.operandMask[0], errors);          
-         } 
-         else if (format == BasicInstructionFormat.I_BRANCH_FORMAT) { 
-            for (int i=0; i<this.numOperands-1; i++) {
-               this.insertBinaryCode(this.operands[i], Instruction.operandMask[i], errors);
+        }
+
+        // Branch labels have already been converted to relative offsets.
+        // Insert each operand into its matching field.
+        for (int i = 0; i < this.numOperands; i++) {
+            char marker = Instruction.operandMask[i];
+
+            if (this.machineStatement.indexOf(marker) == -1) {
+                errors.add(new ErrorMessage(
+                        this.sourceMIPSprogram, this.sourceLine, 0,
+                        "Missing marker '" + marker
+                                + "' for operand " + (i + 1)
+                ));
+                return;
             }
-            this.insertBinaryCode(operands[this.numOperands-1], Instruction.operandMask[this.numOperands-1], errors);         
-         } 
-         else {  // R_FORMAT or I_FORMAT
-            for (int i=0; i<this.numOperands; i++)
-               this.insertBinaryCode(this.operands[i], Instruction.operandMask[i], errors);
-         }
-         this.binaryStatement = Binary.binaryStringToInt(this.machineStatement);
-         return;
-      } // buildMachineStatementFromBasicStatement(
+
+            this.insertBinaryCode(this.operands[i], marker, errors);
+        }
+
+        if (!this.machineStatement.matches("[01]{32}")) {
+            errors.add(new ErrorMessage(
+                    this.sourceMIPSprogram, this.sourceLine, 0,
+                    "Instruction encoding contains unresolved fields: "
+                            + this.machineStatement
+            ));
+            return;
+        }
+
+        this.binaryStatement =
+                Binary.binaryStringToInt(this.machineStatement);
+    } // buildMachineStatementFromBasicStatement(
         
     
     
