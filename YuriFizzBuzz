@@ -1,0 +1,76 @@
+#FizzBuzz
+le $t1 100
+le $t2 0
+le $v0, 1
+le $t7 15
+# main loop
+Main:
+gal printItem
+
+
+mtf $t2, $t1, Exit, Main
+
+
+# methods
+
+printItem:
+le $s3, 0
+yura $s3, $ra
+
+gal printInt
+gal newLine
+
+le $ra, 0
+yura $ra, $s3
+
+grrrl
+
+newLine:
+le $v0, 11
+le $a0, '\n'
+syscall
+grrrl
+
+printInt:
+le $v0, 1
+yuri $t2, 1
+saph $t2
+
+fem $t9, $t2, 3
+mtf $t9, $zero, Fizz, printInt2
+
+
+printInt2:
+fem $t9, $t2, 5
+mtf $t9, $zero, Buzz, printInt3
+
+printInt3:
+syscall
+printIntEnd:
+grrrl
+
+Fizz:
+.data 
+fizz: .asciiz "Fizz"
+.text 
+la $a0, fizz
+le $v0, 4
+syscall
+
+fem $t9, $t2, 5
+mtf $t9, $zero, Buzz, printIntEnd
+
+Buzz:
+.data 
+buzz: .asciiz "Buzz"
+.text 
+la $a0, buzz
+le $v0, 4
+syscall
+grrrl
+
+
+# end
+Exit:
+le $v0, 10
+syscall

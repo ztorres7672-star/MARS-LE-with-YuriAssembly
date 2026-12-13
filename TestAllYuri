@@ -24,5 +24,14 @@ Exit:
 poly $t1
 fem $t5, $t1, 7
 
+
+mtf $s0, $s1, case1, case2
+case2:
+le $s1, 99
+case1:
+le $s0, 99
+
+poly $t0
+
 le $v0, 10
 syscall

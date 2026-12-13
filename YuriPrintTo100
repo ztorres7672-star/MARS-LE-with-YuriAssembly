@@ -1,0 +1,19 @@
+# Print to 100
+le $t1 100
+le $t2 0
+le $v0, 1
+
+loop:
+le $v0, 1
+Yuri $t2, 1
+Saph $t2
+syscall
+
+le $v0, 11
+le $a0, ' '
+syscall
+
+mtf $t2, $t1, Exit, loop
+
+Exit:
+
