@@ -100,6 +100,36 @@ WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
       // 2025 RESEARCH: INSTRUCTIONS MOVED TO MipsAssembly.java
       // LanguageLoader now handles instructions, both for MIPS and custom-defined languages
       LanguageLoader.mergeCustomInstructions(instructionList);
+           boolean yuriEnabled = false;
+
+           for (CustomAssembly language : LanguageLoader.assemblyList) {
+               if (language.enabled
+                       && "Yuri Assembly".equals(language.getName())) {
+                   yuriEnabled = true;
+                   break;
+               }
+           }
+
+// Avoid duplicating la if MIPS pseudoinstructions are already loaded.
+           boolean hasLa = false;
+
+           for (Object entry : instructionList) {
+               Instruction instruction = (Instruction) entry;
+
+               if ("la".equals(instruction.getName())) {
+                   hasLa = true;
+                   break;
+               }
+           }
+           if (yuriEnabled && !hasLa) {
+               instructionList.add(
+                       new ExtendedInstruction(
+                               "la $t1, label",
+                               "lui RG1, LHL\nori RG1, RG1, LL2U",
+                               "Load the address of a label into a register"
+                       )
+               );
+           }
 
         ////////////// GET AND CREATE LIST OF SYSCALL FUNCTION OBJECTS ////////////////////
          syscallLoader = new SyscallLoader();

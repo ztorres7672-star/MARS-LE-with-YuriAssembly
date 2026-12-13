@@ -138,12 +138,7 @@ mars/mips/instructions/MipsAssembly.java
 mars/mips/instructions/CustomAssembly.java
 mars/mips/instructions/Instruction.java
 mars/mips/instructions/SyscallLoader.java
-mars/mips/instructions/customlangs/DragonBallAssembly.java
-mars/mips/instructions/customlangs/MarioKart.java
-mars/mips/instructions/customlangs/ExampleCustomLanguage.java
-mars/mips/instructions/customlangs/MIPSPlusPlus.java
 mars/mips/instructions/customlangs/YuriAssembly.java
-mars/mips/instructions/customlangs/McDonalds.java
 mars/mips/instructions/InstructionSet.java
 mars/mips/instructions/syscalls/SyscallPrintString.java
 mars/mips/instructions/syscalls/SyscallPrintIntBinary.java

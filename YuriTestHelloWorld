@@ -1,0 +1,10 @@
+.data
+message: .asciiz "Hello from Yuri!\n"
+
+.text
+la $a0, message
+le $v0, 4
+syscall
+
+le $v0, 10
+syscall

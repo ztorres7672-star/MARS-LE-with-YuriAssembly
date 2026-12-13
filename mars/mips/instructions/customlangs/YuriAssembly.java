@@ -265,6 +265,39 @@ public class YuriAssembly extends CustomAssembly{
                                 RegisterFile.updateRegister(operands[0], imm);
                             }
                         }));
+        //// Necessary for la to work /////
+        // Load an immediate into the upper 16 bits.
+        instructionList.add(
+                new BasicInstruction("lui $t1, 100",
+                        "Load upper immediate",
+                        BasicInstructionFormat.I_FORMAT,
+                        "001111 00000 fffff ssssssssssssssss",
+                        new SimulationCode() {
+                            public void simulate(ProgramStatement statement) throws ProcessingException {
+
+                                int[] operands = statement.getOperands();
+
+                                RegisterFile.updateRegister(operands[0], (operands[1] & 0xFFFF) << 16);
+                            }
+                        }));
+
+// Combine a register with an unsigned 16-bit immediate.
+        instructionList.add(
+                new BasicInstruction("ori $t1, $t2, 100",
+                        "Bitwise OR with an unsigned immediate",
+                        BasicInstructionFormat.I_FORMAT,
+                        "001101 sssss fffff tttttttttttttttt",
+                        new SimulationCode() {
+                            public void simulate(ProgramStatement statement) throws ProcessingException {
+
+                                int[] operands = statement.getOperands();
+
+                                int source = RegisterFile.getValue(operands[1]);
+                                int immediate = operands[2] & 0xFFFF;
+
+                                RegisterFile.updateRegister(operands[0], source | immediate);
+                            }
+                        }));
 
 
     }
