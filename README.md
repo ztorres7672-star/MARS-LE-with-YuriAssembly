@@ -4,7 +4,7 @@ MARS-LE extension with YuriAssembly Custom Language
  MARS is a lightweight interactive development environment (IDE) for programming in MIPS assembly language, intended for educational-level use with Patterson and Hennessy's Computer Organization and Design.
  MARS was developed by Pete Sanderson and Ken Vollmar and can be found at https://dpetersanderson.github.io/.
 
- This fork of MARS-LE is a research project undertaken by Ziahn Torres in December 2026, to create a simple custom Assembly Language with Yuri terminology and to maybe be easier to understand for future students than Mips.
+ This fork of MARS-LE is a final project undertaken by Ziahn Torres in December 2026, to create a simple custom Assembly Language with Yuri terminology and to maybe be easier to understand for future students than Mips.
 
  HOW TO USE YURI ASSEMBLY:
 
