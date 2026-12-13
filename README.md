@@ -15,6 +15,7 @@ MARS-LE extension with YuriAssembly Custom Language
 - YuriAssembly.java is inside MARS-LE/mars/mips/instructions/customlangs
 
 All Tests:
+
 (Successfully Assemble)
 * loading immediates 'le'
 * adding/subtracting immediates/registers 'yuri,yura,scsr,scisr'
@@ -23,6 +24,7 @@ All Tests:
 * using $ra to return from jumping
 * using 'poly' command on registers wtih only 1 adjacent neighbor
 * saving the value of $ra into another register to save it and nest another jump-and-link inside of the code
+  
 (Prevent Assembling)
 * using 'grrrl' to return even with invalid address inside $ra
 * division by 0
